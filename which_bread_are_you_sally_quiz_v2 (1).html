@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:#fff0fa;min-height:100vh;overflow-x:hidden;position:relative}
+
+/* ── CANVAS sparkles ── */
+#sparkleCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ── floating critters ── */
+.critter{position:fixed;font-size:32px;pointer-events:none;z-index:1;animation:critterFloat linear infinite}
+@keyframes critterFloat{
+  0%  {transform:translateY(0)   rotate(-4deg) scale(1)}
+  25% {transform:translateY(-18px) rotate(5deg)  scale(1.05)}
+  50% {transform:translateY(-8px)  rotate(-3deg) scale(1)}
+  75% {transform:translateY(-22px) rotate(6deg)  scale(1.04)}
+  100%{transform:translateY(0)   rotate(-4deg) scale(1)}
+}
+
+/* ── page shell ── */
+.page{position:relative;z-index:2;max-width:680px;margin:0 auto;padding:0 16px 80px}
+
+/* ── HEADER ── */
+.header{text-align:center;padding:40px 0 24px}
+.sally-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,#ffd6f0,#d4b3ff);
+  border-radius:999px;padding:7px 20px;
+  font-size:13px;font-weight:800;color:#7030b0;
+  margin-bottom:14px;
+  box-shadow:0 2px 14px rgba(200,120,240,0.25);
+  animation:badgePop 0.6s cubic-bezier(.4,1.8,.5,1) both
+}
+@keyframes badgePop{from{opacity:0;transform:scale(0.6)}to{opacity:1;transform:scale(1)}}
+
+h1.hero{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(32px,8vw,52px);
+  line-height:1.05;color:#3a1a70;
+  margin-bottom:8px;
+  animation:heroSlide 0.7s 0.1s cubic-bezier(.4,1.5,.5,1) both
+}
+@keyframes heroSlide{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+h1.hero .pop{color:#f5607a}
+h1.hero .pop2{color:#8b5cf6}
+
+.hero-sub{font-size:15px;color:#a080c0;font-weight:700;animation:heroSlide 0.7s 0.2s cubic-bezier(.4,1.5,.5,1) both}
+
+/* ── bread parade ── */
+.bread-parade{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+.b-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:white;border-radius:999px;padding:8px 16px;
+  font-size:22px;font-weight:800;
+  box-shadow:0 3px 14px rgba(0,0,0,0.08);
+  border:2px solid rgba(255,190,230,0.5);
+  animation:chipBounce 2.6s ease-in-out infinite
+}
+.b-chip:nth-child(2){animation-delay:.35s}.b-chip:nth-child(3){animation-delay:.7s}
+.b-chip:nth-child(4){animation-delay:1.05s}.b-chip:nth-child(5){animation-delay:1.4s}
+.b-chip:nth-child(6){animation-delay:1.75s}
+@keyframes chipBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+/* ── PROGRESS ── */
+.prog-wrap{margin-bottom:10px}
+.prog-label{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#c09ad8;margin-bottom:6px}
+.prog-track{height:12px;background:#f0e0ff;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,0.06)}
+.prog-fill{
+  height:100%;border-radius:999px;
+  background:linear-gradient(to right,#f9a0c8,#b87ef0,#7bc9e8);
+  transition:width 0.6s cubic-bezier(.4,1.5,.5,1);
+  position:relative;overflow:hidden
+}
+.prog-fill::after{
+  content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:rgba(255,255,255,0.4);
+  animation:shimmer 1.6s ease-in-out infinite
+}
+@keyframes shimmer{0%{left:-60%}100%{left:140%}}
+
+/* ── QUESTION CARD ── */
+.q-card{
+  background:white;border-radius:28px;
+  padding:30px 26px 24px;
+  box-shadow:0 8px 40px rgba(180,120,240,0.14),0 2px 8px rgba(0,0,0,0.04);
+  border:2.5px solid #f0e0ff;
+  margin-bottom:18px;
+  animation:cardIn 0.45s cubic-bezier(.4,1.6,.5,1) both
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(0.96)}to{opacity:1;transform:none}}
+.q-emoji{font-size:36px;display:block;margin-bottom:12px;animation:emojiWiggle 2s ease-in-out infinite}
+@keyframes emojiWiggle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+.q-text{font-size:clamp(15px,4vw,18px);font-weight:800;color:#2d1060;line-height:1.4;margin-bottom:20px}
+
+/* ── OPTIONS ── */
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{
+  display:flex;align-items:center;gap:13px;
+  background:#fdf8ff;border:2.5px solid #ead8ff;
+  border-radius:18px;padding:13px 16px;
+  cursor:pointer;font-family:'Nunito',sans-serif;
+  font-size:14px;font-weight:700;color:#4a2870;
+  text-align:left;width:100%;
+  transition:all 0.22s cubic-bezier(.4,1.5,.5,1)
+}
+.opt:hover{background:#f3eaff;border-color:#c4a0f0;transform:translateX(5px) scale(1.01)}
+.opt.sel{
+  background:linear-gradient(135deg,#fce4f8,#d4b0ff);
+  border-color:#b87ef0;color:#2d0a70;
+  transform:translateX(8px) scale(1.02);
+  box-shadow:0 5px 18px rgba(180,120,240,0.28)
+}
+.opt-ltr{
+  width:32px;height:32px;border-radius:50%;background:white;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:900;color:#a070d4;flex-shrink:0;
+  border:2px solid #e0d0ff;transition:all 0.22s
+}
+.opt.sel .opt-ltr{background:#b87ef0;color:white;border-color:#b87ef0;transform:scale(1.1)}
+
+/* ── NAV ── */
+.nav-row{display:flex;justify-content:flex-end;margin-top:6px}
+.btn-next{
+  background:linear-gradient(135deg,#f9a0c8,#c080f0);
+  border:none;border-radius:999px;padding:13px 32px;
+  font-family:'Fredoka One',cursive;font-size:18px;color:white;
+  cursor:pointer;box-shadow:0 5px 18px rgba(200,120,240,0.38);
+  transition:all 0.22s cubic-bezier(.4,1.6,.5,1);letter-spacing:0.5px
+}
+.btn-next:hover{transform:scale(1.07);box-shadow:0 7px 24px rgba(200,120,240,0.5)}
+.btn-next:active{transform:scale(0.96)}
+.btn-next:disabled{opacity:0.38;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ── RESULT ── */
+.result-wrap{animation:cardIn 0.55s cubic-bezier(.4,1.6,.5,1) both}
+.result-card{
+  background:white;border-radius:32px;
+  padding:40px 28px 36px;text-align:center;
+  box-shadow:0 10px 50px rgba(180,120,240,0.2);
+  border:3px solid #f0d8ff
+}
+.res-emoji{font-size:100px;display:block;line-height:1;margin:10px 0 18px;animation:resBreadWiggle 1.4s ease-in-out infinite}
+@keyframes resBreadWiggle{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(6deg) scale(1.08)}}
+.res-title{font-family:'Fredoka One',cursive;font-size:clamp(26px,7vw,42px);color:#2d0a70;margin-bottom:8px}
+.res-subtitle-badge{
+  display:inline-block;
+  background:linear-gradient(135deg,#ffd6f0,#d4b3ff);
+  border-radius:999px;padding:7px 22px;
+  font-size:14px;font-weight:800;color:#6b30b5;
+  margin-bottom:18px
+}
+.res-desc{font-size:15px;font-weight:700;color:#5a3080;line-height:1.75;max-width:460px;margin:0 auto 20px}
+.res-quote{
+  font-style:italic;font-size:16px;font-weight:800;color:#9050c0;
+  background:#faf0ff;border-left:4px solid #c080f0;
+  padding:12px 20px;border-radius:0 16px 16px 0;
+  max-width:400px;margin:0 auto 22px;text-align:left
+}
+.traits-row{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:26px}
+.trait{border-radius:999px;padding:7px 18px;font-size:13px;font-weight:800}
+
+/* celebration canvas */
+#confettiCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999}
+
+.btn-retry{
+  background:linear-gradient(135deg,#a0def5,#80c9b0);
+  border:none;border-radius:999px;padding:14px 36px;
+  font-family:'Fredoka One',cursive;font-size:19px;color:white;
+  cursor:pointer;box-shadow:0 5px 18px rgba(120,200,170,0.4);
+  transition:all 0.22s cubic-bezier(.4,1.6,.5,1);margin-top:6px
+}
+.btn-retry:hover{transform:scale(1.07)}
+.btn-retry:active{transform:scale(0.97)}
+
+/* cute illustration row */
+.illus-row{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin:20px 0 16px;height:90px;position:relative}
+
+.hidden{display:none!important}
+
+/* star sparkle CSS */
+.s-star{position:fixed;pointer-events:none;z-index:3;border-radius:50%;animation:starPop ease-out forwards}
+@keyframes starPop{0%{opacity:1;transform:scale(0) rotate(0deg)}60%{opacity:1;transform:scale(1.4) rotate(200deg)}100%{opacity:0;transform:scale(0.8) rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<canvas id="sparkleCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+<div id="critterLayer"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header" id="headerEl">
+    <div class="sally-badge">🦢 Made with love by Sally ✨</div>
+    <h1 class="hero">Which <span class="pop">Bread</span><br>Are <span class="pop2">You?</span></h1>
+    <p class="hero-sub">6 questions · 6 breads · infinite deliciousness 🍞</p>
+
+    <!-- Illustrated bread scene SVG -->
+    <svg width="340" height="110" viewBox="0 0 340 110" style="display:block;margin:18px auto 0">
+      <!-- bunny + baguette -->
+      <ellipse cx="45" cy="96" rx="22" ry="14" fill="#fce4f0" stroke="#f0b0d8" stroke-width="1.5"/>
+      <circle cx="45" cy="76" r="13" fill="#fce4f0" stroke="#f0b0d8" stroke-width="1.5"/>
+      <ellipse cx="36" cy="61" rx="5" ry="13" fill="#fce4f0" stroke="#f0b0d8" stroke-width="1.5"/>
+      <ellipse cx="54" cy="61" rx="5" ry="13" fill="#fce4f0" stroke="#f0b0d8" stroke-width="1.5"/>
+      <circle cx="40" cy="78" r="2" fill="#c060a0"/><circle cx="50" cy="78" r="2" fill="#c060a0"/>
+      <path d="M42 83 Q45 87 48 83" fill="none" stroke="#c060a0" stroke-width="1.5" stroke-linecap="round"/>
+      <rect x="60" y="84" width="48" height="13" rx="6.5" fill="#f5c460" stroke="#d49030" stroke-width="1.5"/>
+      <line x1="69" y1="84" x2="69" y2="97" stroke="#d49030" stroke-width="1" stroke-dasharray="2,4"/>
+      <line x1="80" y1="84" x2="80" y2="97" stroke="#d49030" stroke-width="1" stroke-dasharray="2,4"/>
+      <line x1="91" y1="84" x2="91" y2="97" stroke="#d49030" stroke-width="1" stroke-dasharray="2,4"/>
+
+      <!-- chick + croissant -->
+      <ellipse cx="170" cy="96" rx="21" ry="14" fill="#fff8c0" stroke="#f5d040" stroke-width="1.5"/>
+      <circle cx="170" cy="76" r="14" fill="#fff8c0" stroke="#f5d040" stroke-width="1.5"/>
+      <ellipse cx="185" cy="82" rx="9" ry="5" fill="#f9b040" stroke="#e08020" stroke-width="1.2"/>
+      <circle cx="164" cy="71" r="2.5" fill="#333"/><circle cx="163.5" cy="70.5" r="0.9" fill="white"/>
+      <path d="M138 90 Q148 77 164 84 Q156 97 138 90Z" fill="#f5c460" stroke="#d49030" stroke-width="1.5"/>
+      <path d="M138 90 Q142 80 150 78" fill="none" stroke="#c8880a" stroke-width="1.2"/>
+
+      <!-- hedgehog + round bread -->
+      <ellipse cx="285" cy="96" rx="24" ry="14" fill="#f0e4d0" stroke="#c8a878" stroke-width="1.5"/>
+      <ellipse cx="285" cy="80" rx="18" ry="14" fill="#f0e4d0" stroke="#c8a878" stroke-width="1.5"/>
+      <circle cx="280" cy="72" r="2" fill="#333"/><circle cx="279.5" cy="71.5" r="0.8" fill="white"/>
+      <ellipse cx="293" cy="82" rx="6" ry="3.5" fill="#e0c8a0" stroke="#c0a060" stroke-width="1"/>
+      <!-- spines -->
+      <line x1="270" y1="70" x2="264" y2="62" stroke="#8b6030" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="278" y1="67" x2="274" y2="58" stroke="#8b6030" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="286" y1="67" x2="285" y2="57" stroke="#8b6030" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="294" y1="70" x2="298" y2="62" stroke="#8b6030" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- khobz -->
+      <circle cx="258" cy="90" r="15" fill="#f5c460" stroke="#d49030" stroke-width="1.5"/>
+      <ellipse cx="258" cy="90" rx="9" ry="4.5" fill="none" stroke="#d49030" stroke-width="1.2"/>
+
+      <!-- sparkles -->
+      <text x="114" y="68" font-size="14" fill="#f9b0d8">✦</text>
+      <text x="220" y="60" font-size="11" fill="#b0e0ff">✦</text>
+      <text x="310" y="74" font-size="10" fill="#c0f0b0">✦</text>
+      <text x="18" y="108" font-size="11" fill="#ffd0f0">✦</text>
+      <text x="140" y="108" font-size="9"  fill="#ffe0a0">★</text>
+    </svg>
+
+    <div class="bread-parade">
+      <div class="b-chip">🥖</div><div class="b-chip">🥐</div><div class="b-chip">🍞</div>
+      <div class="b-chip">🥯</div><div class="b-chip">🧄</div><div class="b-chip">🫓</div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizEl">
+    <div class="prog-wrap">
+      <div class="prog-label">
+        <span id="qLabel">Question 1 of 6</span>
+        <span id="qPct">17%</span>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill" style="width:17%"></div></div>
+    </div>
+
+    <div class="q-card" id="qCard">
+      <span class="q-emoji" id="qEmoji">🌟</span>
+      <div class="q-text" id="qText"></div>
+      <div class="opts" id="optsEl"></div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-next" id="nextBtn" disabled onclick="goNext()">Next ✨</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultEl" class="hidden">
+    <div class="result-wrap">
+      <div class="result-card">
+        <div class="sally-badge" style="margin-bottom:16px">🦢 Sally's Bread Quiz Result ✨</div>
+        <span class="res-emoji" id="resEmoji">🥖</span>
+        <div class="res-title" id="resTitle"></div>
+        <div class="res-subtitle-badge" id="resSubBadge"></div>
+        <p class="res-desc" id="resDesc"></p>
+        <div class="res-quote" id="resQuote"></div>
+        <div class="traits-row" id="traitsEl"></div>
+
+        <!-- celebration critters -->
+        <svg width="280" height="70" viewBox="0 0 280 70" style="display:block;margin:0 auto 20px">
+          <text x="20"  y="55" font-size="34">🐰</text>
+          <text x="110" y="52" font-size="28" id="resSvgE">🥖</text>
+          <text x="198" y="55" font-size="34">🐥</text>
+          <text x="70"  y="22" font-size="13" fill="#f9a0c8">✦</text>
+          <text x="186" y="18" font-size="12" fill="#a0d0ff">✦</text>
+          <text x="135" y="12" font-size="10" fill="#b0f0a0">★</text>
+          <text x="0"   y="30" font-size="11" fill="#ffd0e0">✨</text>
+          <text x="255" y="30" font-size="11" fill="#d0b0ff">✨</text>
+        </svg>
+
+        <button class="btn-retry" onclick="restart()">🔁 Retake Quiz</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ──────────────── DATA ──────────────── */
+const Qs = [
+  { emoji:"🧑‍🤝‍🧑", text:"Your friends describe you as:", opts:["Disciplined","Creative","Kind","Driven","Funny","Wise"] },
+  { emoji:"🌈", text:"Your ideal free day is:", opts:["Getting everything organized","Doing something artistic","Spending time with people","Working toward goals","Having spontaneous fun","Learning something meaningful"] },
+  { emoji:"💪", text:"Your biggest strength is:", opts:["Responsibility","Imagination","Empathy","Ambition","Humor","Intelligence"] },
+  { emoji:"👥", text:"In a group, you are:", opts:["The planner","The creative one","The peacemaker","The motivator","The entertainer","The deep thinker"] },
+  { emoji:"💬", text:"Pick a life motto:", opts:['"Stay consistent."','"Create something beautiful."','"Be kind always."','"Never stop improving."','"Enjoy the moment."','"Think deeply."'] },
+  { emoji:"✨", text:"Your dream life is:", opts:["Stability and structure","Creative freedom","Strong relationships","Success and growth","Fun and laughter","Knowledge and wisdom"] }
+];
+const LETTERS = ["A","B","C","D","E","F"];
+
+const RESULTS = {
+  A:{ emoji:"🥖", title:"You are a Baguette",        badge:"Structured & Disciplined",  desc:"You are structured, disciplined, and reliable. You like order and planning, and people trust you in serious situations.", quote:"\"You keep everything together when others can't.\"", traits:[{t:"📋 Organized",bg:"#e6f0ff",c:"#2a60c0"},{t:"🎯 Focused",bg:"#fff0e6",c:"#c06020"},{t:"✅ Responsible",bg:"#eafff0",c:"#20a050"},{t:"🔍 Perfectionist",bg:"#f5e6ff",c:"#8030c0"}] },
+  B:{ emoji:"🥐", title:"You are a Croissant",        badge:"Creative & Dreamy",          desc:"You are creative, emotional, and full of imagination. You bring beauty and originality into everything you do.", quote:"\"You turn ordinary moments into art.\"", traits:[{t:"🎨 Artistic",bg:"#ffe6f5",c:"#c030a0"},{t:"🌙 Dreamy",bg:"#f0e6ff",c:"#8030c0"},{t:"✍️ Expressive",bg:"#fff8e6",c:"#c09020"},{t:"🌸 Aesthetic",bg:"#ffe6ea",c:"#c03060"}] },
+  C:{ emoji:"🍞", title:"You are White Bread",        badge:"Kind & Supportive",          desc:"You are kind, calm, and easy to be around. People feel safe and comfortable with you.", quote:"\"You are everyone's safe place.\"", traits:[{t:"🤗 Friendly",bg:"#ffe6f0",c:"#c02070"},{t:"💛 Loyal",bg:"#fffde6",c:"#c0a010"},{t:"☁️ Calm",bg:"#e6f8ff",c:"#1090c0"},{t:"🫂 Supportive",bg:"#e6ffe6",c:"#109030"}] },
+  D:{ emoji:"🥯", title:"You are a Bagel",            badge:"Ambitious & Driven",         desc:"You are ambitious and goal-driven. You want success and you work hard for it.", quote:"\"You are built for big achievements.\"", traits:[{t:"🚀 Motivated",bg:"#ffe8e6",c:"#c03020"},{t:"💪 Determined",bg:"#e6f0ff",c:"#2060c0"},{t:"🏆 Competitive",bg:"#fff5e6",c:"#c08020"},{t:"🎯 Focused",bg:"#eae6ff",c:"#6030c0"}] },
+  E:{ emoji:"🧄", title:"You are Garlic Bread",       badge:"Fun & Spontaneous",          desc:"You are fun, energetic, and full of personality. People love your chaotic but lovable energy.", quote:"\"Life gets better when you're around.\"", traits:[{t:"😂 Funny",bg:"#fffce6",c:"#c0a010"},{t:"⚡ Energetic",bg:"#ffe6e6",c:"#c03030"},{t:"🎉 Social",bg:"#f0e6ff",c:"#8030c0"},{t:"🌪️ Spontaneous",bg:"#e6fff5",c:"#10a070"}] },
+  F:{ emoji:"🍞", title:"You are Sourdough",          badge:"Wise & Thoughtful",          desc:"You are thoughtful, wise, and independent. You think deeply and give great advice.", quote:"\"You understand more than you say.\"", traits:[{t:"🧠 Intelligent",bg:"#e6f0ff",c:"#2050c0"},{t:"🔮 Reflective",bg:"#f0e6ff",c:"#7030c0"},{t:"🌿 Mature",bg:"#e6ffe6",c:"#108040"},{t:"🕊️ Calm thinker",bg:"#e6f8ff",c:"#1080c0"}] }
+};
+
+/* ──────────────── STATE ──────────────── */
+let cur = 0, answers = [], sel = null;
+
+/* ──────────────── BACKGROUND CRITTERS ──────────────── */
+const CRITTERS = ["🐰","🐥","🐭","🐻","🦔","🐸","🐨","🐣","🦊","🐼","🐮","🐷","🐑","🍞","🥐","🥖","🧁","🍪","🌸","🌷","⭐","🌟"];
+const layer = document.getElementById('critterLayer');
+for(let i=0;i<18;i++){
+  const d=document.createElement('div');
+  d.className='critter';
+  d.textContent=CRITTERS[Math.floor(Math.random()*CRITTERS.length)];
+  d.style.left=Math.random()*96+'%';
+  d.style.top=Math.random()*90+'%';
+  d.style.fontSize=(20+Math.random()*22)+'px';
+  d.style.opacity=(0.08+Math.random()*0.14).toFixed(2);
+  d.style.animationDuration=(3+Math.random()*5)+'s';
+  d.style.animationDelay=(-Math.random()*5)+'s';
+  layer.appendChild(d);
+}
+
+/* ──────────────── SPARKLE CANVAS ──────────────── */
+const sc=document.getElementById('sparkleCanvas');
+const sctx=sc.getContext('2d');
+let sparkles=[];
+function resizeSC(){sc.width=window.innerWidth;sc.height=window.innerHeight}
+resizeSC();window.addEventListener('resize',resizeSC);
+function spawnSparkle(){
+  const colors=['#f9a0c8','#c080f0','#a0d8f8','#f9d060','#b0f0a0','#f0a0e0','#80c8f8'];
+  sparkles.push({x:Math.random()*sc.width,y:Math.random()*sc.height,r:1+Math.random()*3,c:colors[Math.floor(Math.random()*colors.length)],a:1,dy:-0.6-Math.random(),dx:(Math.random()-0.5)*0.8,life:0,max:50+Math.floor(Math.random()*50)});
+}
+setInterval(spawnSparkle,120);
+function drawSparkles(){
+  sctx.clearRect(0,0,sc.width,sc.height);
+  sparkles=sparkles.filter(s=>s.life<s.max);
+  sparkles.forEach(s=>{
+    s.life++;s.x+=s.dx;s.y+=s.dy;s.a=1-s.life/s.max;
+    sctx.save();sctx.globalAlpha=s.a*0.55;sctx.fillStyle=s.c;
+    sctx.beginPath();sctx.arc(s.x,s.y,s.r,0,Math.PI*2);sctx.fill();
+    sctx.restore();
+  });
+  requestAnimationFrame(drawSparkles);
+}
+drawSparkles();
+
+/* ──────────────── CONFETTI ──────────────── */
+const cc=document.getElementById('confettiCanvas');
+const cctx=cc.getContext('2d');
+let confetti=[];
+function resizeCC(){cc.width=window.innerWidth;cc.height=window.innerHeight}
+resizeCC();window.addEventListener('resize',resizeCC);
+function launchConfetti(){
+  const cols=['#f9a0c8','#c080f0','#a0d8f8','#f9e060','#b0f0a0','#f0b0e0','#ffa080'];
+  for(let i=0;i<120;i++){
+    confetti.push({x:Math.random()*cc.width,y:-20,r:4+Math.random()*6,c:cols[i%cols.length],dy:2+Math.random()*4,dx:(Math.random()-0.5)*3,rot:Math.random()*360,drot:(Math.random()-0.5)*8,a:1,life:0,max:120+Math.floor(Math.random()*80)});
+  }
+}
+function drawConfetti(){
+  cctx.clearRect(0,0,cc.width,cc.height);
+  confetti=confetti.filter(p=>p.life<p.max);
+  confetti.forEach(p=>{
+    p.life++;p.x+=p.dx;p.y+=p.dy;p.rot+=p.drot;p.a=Math.max(0,1-p.life/p.max);
+    cctx.save();cctx.globalAlpha=p.a;cctx.fillStyle=p.c;
+    cctx.translate(p.x,p.y);cctx.rotate(p.rot*Math.PI/180);
+    cctx.fillRect(-p.r/2,-p.r/2,p.r,p.r);
+    cctx.restore();
+  });
+  requestAnimationFrame(drawConfetti);
+}
+drawConfetti();
+
+/* ──────────────── CLICK SPARKLE BURST ──────────────── */
+document.addEventListener('click',function(e){
+  const cols=['#f9a0c8','#c080f0','#a0d8f8','#f9e060','#b0f0a0'];
+  for(let i=0;i<8;i++){
+    const s=document.createElement('div');
+    s.className='s-star';
+    const sz=8+Math.random()*12;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${e.clientX-sz/2}px;top:${e.clientY-sz/2}px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${0.5+Math.random()*0.4}s;transform-origin:center`;
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),900);
+  }
+});
+
+/* ──────────────── QUIZ RENDER ──────────────── */
+function renderQ(){
+  const q=Qs[cur];
+  const pct=Math.round((cur+1)/Qs.length*100);
+  document.getElementById('qLabel').textContent=`Question ${cur+1} of ${Qs.length}`;
+  document.getElementById('qPct').textContent=pct+'%';
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('qEmoji').textContent=q.emoji;
+  document.getElementById('qText').textContent=q.text;
+
+  const card=document.getElementById('qCard');
+  card.style.animation='none';card.offsetHeight;card.style.animation='';
+
+  const el=document.getElementById('optsEl');
+  el.innerHTML='';sel=null;
+  document.getElementById('nextBtn').disabled=true;
+
+  q.opts.forEach((o,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt';
+    btn.innerHTML=`<span class="opt-ltr">${LETTERS[i]}</span>${o}`;
+    btn.onclick=()=>{
+      sel=LETTERS[i];
+      document.querySelectorAll('.opt').forEach((b,j)=>b.classList.toggle('sel',j===i));
+      document.getElementById('nextBtn').disabled=false;
+    };
+    el.appendChild(btn);
+  });
+}
+
+function goNext(){
+  if(!sel)return;
+  answers.push(sel);
+  if(cur<Qs.length-1){cur++;renderQ();}
+  else showResult();
+}
+
+/* ──────────────── RESULT ──────────────── */
+function showResult(){
+  const cnt={A:0,B:0,C:0,D:0,E:0,F:0};
+  answers.forEach(a=>cnt[a]++);
+  const max=Math.max(...Object.values(cnt));
+  const ties=Object.keys(cnt).filter(k=>cnt[k]===max);
+  // tie-break: earliest answer
+  let winner=ties[0];
+  if(ties.length>1){for(const a of answers){if(ties.includes(a)){winner=a;break;}}}
+
+  const r=RESULTS[winner];
+  document.getElementById('quizEl').classList.add('hidden');
+  document.getElementById('headerEl').classList.add('hidden');
+  document.getElementById('resultEl').classList.remove('hidden');
+  document.getElementById('resEmoji').textContent=r.emoji;
+  document.getElementById('resSvgE').textContent=r.emoji;
+  document.getElementById('resTitle').textContent=r.title;
+  document.getElementById('resSubBadge').textContent=r.badge;
+  document.getElementById('resDesc').textContent=r.desc;
+  document.getElementById('resQuote').textContent=r.quote;
+
+  const tEl=document.getElementById('traitsEl');
+  tEl.innerHTML='';
+  r.traits.forEach(t=>{
+    const p=document.createElement('div');
+    p.className='trait';p.style.background=t.bg;p.style.color=t.c;p.textContent=t.t;
+    tEl.appendChild(p);
+  });
+
+  launchConfetti();
+}
+
+function restart(){
+  cur=0;answers=[];sel=null;
+  document.getElementById('resultEl').classList.add('hidden');
+  document.getElementById('headerEl').classList.remove('hidden');
+  document.getElementById('quizEl').classList.remove('hidden');
+  renderQ();
+  window.scrollTo(0,0);
+}
+
+renderQ();
+</script>
+</body>
+</html>
